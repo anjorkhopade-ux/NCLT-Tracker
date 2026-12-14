@@ -85,21 +85,35 @@ async function runSearch(page, benchValue, fromDate, toDate) {
     }, { fromDate, toDate });
     await page.waitForTimeout(1000);
 
-    let captchaText = '';
+    // NCLT now shows a MATH captcha (e.g. "1 + 6") and the answer field is type=number.
+    // Read the expression, compute the answer, and type the number.
+    let captchaExpr = '';
+    let captchaAnswer = null;
     for (let i = 0; i < 20; i++) {
       const raw = await page.locator('#mainCaptcha').textContent();
-      captchaText = (raw || '').replace(/\s/g, '');
-      if (captchaText.length >= 4) break;
+      captchaExpr = (raw || '').replace(/\s/g, '');
+      // Need something like  number  operator  number
+      const m = captchaExpr.match(/^(\d+)\s*([+\-xX*])\s*(\d+)$/);
+      if (m) {
+        const a = Number(m[1]), b = Number(m[3]);
+        const op = m[2];
+        if (op === '+') captchaAnswer = a + b;
+        else if (op === '-') captchaAnswer = a - b;
+        else captchaAnswer = a * b;   // x, X or *
+        break;
+      }
       await page.waitForTimeout(500);
     }
-    console.log(`    CAPTCHA="${captchaText}"`);
+    console.log(`    CAPTCHA question="${captchaExpr}" answer=${captchaAnswer}`);
 
-    if (captchaText.length < 4) {
-      console.log('    CAPTCHA was empty/short, retrying...');
+    if (captchaAnswer === null || Number.isNaN(captchaAnswer)) {
+      console.log('    Could not read/compute captcha, retrying...');
       continue;
     }
 
-    await page.fill('#txtInput', captchaText);
+    // Clear then type the numeric answer (type=number rejects non-digits like "+")
+    await page.fill('#txtInput', '');
+    await page.fill('#txtInput', String(captchaAnswer));
     await page.click('button[type="submit"]:has-text("Search")', { noWaitAfter: true });
 
     const gotResults = await waitForResults(page, 40000);
