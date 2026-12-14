@@ -124,17 +124,29 @@ async function runSearch(page, benchValue, fromDate, toDate) {
 
     const pageInfo = await page.evaluate(() => {
       const t = (document.body.innerText || '').toLowerCase();
+      const tableCount = document.querySelectorAll('table').length;
+      const tableHeads = Array.from(document.querySelectorAll('table')).map(tb =>
+        (tb.querySelector('thead')?.innerText || tb.innerText || '').replace(/\s+/g,' ').trim().slice(0,120));
       return {
         noRecords: t.includes('no record') || t.includes('no data') || t.includes('not found'),
-        snippet: (document.body.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 300),
+        url: location.href,
+        tableCount,
+        tableHeads,
+        captchaErr: t.includes('invalid') || t.includes('incorrect') || t.includes('wrong') || t.includes('captcha'),
+        snippet: (document.body.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 1500),
       };
     }).catch(() => ({ noRecords: false, snippet: 'eval-failed' }));
+
+    console.log(`    [DIAG] url=${pageInfo.url}`);
+    console.log(`    [DIAG] tables on page=${pageInfo.tableCount} heads=${JSON.stringify(pageInfo.tableHeads)}`);
+    console.log(`    [DIAG] captcha-error-words present=${pageInfo.captchaErr}`);
+    console.log(`    [DIAG] pageText="${pageInfo.snippet}"`);
 
     if (pageInfo.noRecords) {
       console.log('    Site reports no records for this bench/date range.');
       return 'norecords';
     }
-    console.log(`    No results yet. page="${pageInfo.snippet}" retrying...`);
+    console.log(`    No results yet, retrying...`);
     await page.waitForTimeout(3000);
   }
   console.log('  All search attempts failed.');
