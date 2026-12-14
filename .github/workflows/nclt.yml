@@ -16,19 +16,14 @@ jobs:
       max-parallel: 1
       matrix:
         bench:
-          - { value: 'delhi_1',   label: 'Principal Bench' }
-          - { value: 'delhi_2',   label: 'New Delhi Bench Court-II' }
-          - { value: 'delhi_3',   label: 'New Delhi Bench Court-III' }
-          - { value: 'delhi_4',   label: 'New Delhi Bench Court-IV' }
-          - { value: 'delhi_5',   label: 'New Delhi Bench Court-V' }
-          - { value: 'delhi_6',   label: 'New Delhi Bench Court-VI' }
+          - { value: 'delhi',     label: 'Delhi' }
           - { value: 'ahmedabad', label: 'Ahmedabad' }
           - { value: 'allahabad', label: 'Allahabad' }
           - { value: 'amravati',  label: 'Amravati' }
           - { value: 'bengaluru', label: 'Bengaluru' }
           - { value: 'chandigarh',label: 'Chandigarh' }
           - { value: 'chennai',   label: 'Chennai' }
-          - { value: 'cuttak',    label: 'Cuttak' }
+          - { value: 'cuttack',   label: 'Cuttack' }
           - { value: 'guwahati',  label: 'Guwahati' }
           - { value: 'hyderabad', label: 'Hyderabad' }
           - { value: 'indore',    label: 'Indore' }
