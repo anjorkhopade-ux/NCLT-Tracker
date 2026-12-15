@@ -149,17 +149,43 @@ async function scrapeCurrentPageRows(page) {
       if (head.includes('filing no') && head.includes('case no')) { target = t; break; }
     }
     if (!target) return [];
+
+    // Work out each column's position from the header row, so a column shift
+    // can't make us read the wrong cell.
+    const headerCells = Array.from(
+      (target.querySelector('thead tr') || target.querySelector('tr')).querySelectorAll('th, td')
+    ).map(h => (h.textContent || '').toLowerCase().replace(/\s+/g, ' ').trim());
+    const colOf = (...names) => {
+      for (let i = 0; i < headerCells.length; i++) {
+        if (names.some(n => headerCells[i].includes(n))) return i;
+      }
+      return -1;
+    };
+    const iFiling  = colOf('filing');
+    const iCase    = colOf('case no');
+    const iParties = colOf('petitioner', 'parties', 'respondent');
+    const iDate    = colOf('order date', 'listing date', 'date');
+    const iStatus  = colOf('status');
+    const iPdf     = colOf('pdf', 'judgement', 'judgment');
+
     const rows = Array.from(target.querySelectorAll('tbody tr'));
     return rows.map((row, idx) => {
       const cells = row.querySelectorAll('td');
-      const link = row.querySelector('a');
+      const get = i => (i >= 0 && cells[i]) ? cells[i].textContent.trim() : '';
+      // PDF link, if the PDF column holds one
+      let pdfUrl = null;
+      if (iPdf >= 0 && cells[iPdf]) {
+        const a = cells[iPdf].querySelector('a');
+        if (a) pdfUrl = new URL(a.getAttribute('href'), location.href).href;
+      }
       return {
         rowIndex:    idx,
-        filingNo:    cells[1]?.textContent.trim(),
-        caseNo:      cells[2]?.textContent.trim(),
-        parties:     cells[3]?.textContent.trim(),
-        listingDate: cells[4]?.textContent.trim(),
-        status:      link?.textContent.trim() || cells[5]?.textContent.trim(),
+        filingNo:    get(iFiling),
+        caseNo:      get(iCase),
+        parties:     get(iParties),
+        listingDate: get(iDate),
+        status:      get(iStatus),
+        rowPdfUrl:   pdfUrl,
       };
     });
   });
